@@ -16,6 +16,12 @@ const SARVAM_SPEAKERS = {
   "en-IN": "simran_en_customer"
 };
 
+function getSarvamApiKey() {
+  return typeof process.env.SARVAM_API_KEY === "string"
+    ? process.env.SARVAM_API_KEY.trim()
+    : "";
+}
+
 // Website frontend
 app.use(express.static(__dirname));
 
@@ -24,7 +30,8 @@ app.get("/api/health", (req, res) => {
   res.json({
     project: "Story2Motion AI",
     status: "Backend is running!",
-    version: "1.1"
+    version: "1.1",
+    voiceConfigured: Boolean(getSarvamApiKey())
   });
 });
 
@@ -187,7 +194,8 @@ function combineWavFiles(wavFiles) {
 }
 
 async function requestSarvamAudio(text, languageCode) {
-  if (!process.env.SARVAM_API_KEY) {
+  const apiKey = getSarvamApiKey();
+  if (!apiKey) {
     const error = new Error("Voice generation is not configured on the server.");
     error.statusCode = 503;
     throw error;
@@ -200,7 +208,7 @@ async function requestSarvamAudio(text, languageCode) {
     const response = await fetch(SARVAM_TTS_ENDPOINT, {
       method: "POST",
       headers: {
-        "api-subscription-key": process.env.SARVAM_API_KEY,
+        "api-subscription-key": apiKey,
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
@@ -291,6 +299,10 @@ const PORT = process.env.PORT || 3000;
 if (require.main === module) {
   app.listen(PORT, () => {
     console.log("Story2Motion AI running on port " + PORT);
+    console.info(
+      "Sarvam voice configuration: SARVAM_API_KEY is " +
+      (getSarvamApiKey() ? "configured." : "missing or empty.")
+    );
   });
 }
 
