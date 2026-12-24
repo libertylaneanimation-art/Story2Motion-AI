@@ -1,0 +1,116 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Story2Motion AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1020;color:white;font-family:Arial,sans-serif}
+header{padding:22px;text-align:center;background:#151d35}
+header h1{color:#8b7cff;margin:0}
+header p{color:#bdc4dc}
+main{max-width:700px;margin:auto;padding:20px}
+.card{background:#171f38;padding:20px;border-radius:16px;margin:16px 0}
+h2{font-size:20px}
+textarea,select{width:100%;padding:14px;margin:10px 0;background:#0d1428;color:white;border:1px solid #414c6c;border-radius:10px;font-size:16px}
+textarea{height:150px}
+button{width:100%;padding:15px;border:0;border-radius:10px;background:#765cf5;color:white;font-size:17px;font-weight:bold;margin-top:10px}
+button:active{opacity:.8}
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.plan{background:#222d4a;padding:15px;border-radius:12px;text-align:center}
+.scene{padding:12px;background:#222d4a;border-radius:10px;margin:10px 0}
+small{color:#aab5d0}
+#result{display:none}
+</style>
+</head>
+<body>
+<header>
+<h1>🎬 Story2Motion AI</h1>
+<p>Turn Your Story Into A Movie</p>
+</header>
+<main>
+<div class="card">
+<h2>✨ Create Your AI Video</h2>
+<p>Write your story below</p>
+<textarea id="story" placeholder="Paste your complete story here..."></textarea>
+
+<label>Video Language</label>
+<select id="language">
+<option>Hindi</option>
+<option>English</option>
+</select>
+
+<label>Video Style</label>
+<select id="style">
+<option>Cinematic Realistic</option>
+<option>3D Animation</option>
+<option>Clay Animation</option>
+<option>Cartoon</option>
+<option>Horror</option>
+<option>Documentary</option>
+</select>
+
+<label>Video Format</label>
+<select id="format">
+<option>9:16 - YouTube Shorts / Reels</option>
+<option>16:9 - YouTube</option>
+<option>1:1 - Instagram</option>
+</select>
+
+<button onclick="createScenes()">🚀 Generate Video</button>
+</div>
+
+<div class="card">
+<h2>💎 Choose Your Plan</h2>
+<div class="plans">
+<div class="plan">
+<h3>FREE</h3>
+<p>Basic Story Creation</p>
+<p>Limited Credits</p>
+<small>Coming Soon</small>
+</div>
+<div class="plan">
+<h3>PRO</h3>
+<p>More Video Credits</p>
+<p>HD Video Export</p>
+<small>Coming Soon</small>
+</div>
+</div>
+</div>
+
+<div class="card" id="result">
+<h2>🎥 Your Story Scenes</h2>
+<div id="scenes"></div>
+<p id="notice"></p>
+</div>
+</main>
+<script>
+function createScenes(){
+const story=document.getElementById('story').value.trim();
+if(!story){
+alert('Please enter your story first!');
+return;
+}
+const parts=story.split(/[.!?।\n]+/).filter(x=>x.trim());
+const output=document.getElementById('scenes');
+output.innerHTML='';
+parts.forEach((part,i)=>{
+const div=document.createElement('div');
+div.className='scene';
+const title=document.createElement('b');
+title.textContent='Scene '+(i+1);
+const desc=document.createElement('p');
+desc.textContent=part.trim();
+div.append(title,desc);
+output.appendChild(div);
+});
+document.getElementById('notice').textContent=
+'Scenes prepared! Actual AI video generation and combined MP4 export will be activated after connecting the AI video backend.';
+document.getElementById('result').style.display='block';
+document.getElementById('result').scrollIntoView({behavior:'smooth'});
+}
+</script>
+</body>
+</html>
