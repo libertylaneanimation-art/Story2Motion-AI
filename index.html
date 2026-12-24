@@ -34,8 +34,14 @@ small{color:#aab5d0}
 
 <label>Video Language</label>
 <select id="language">
-<option>Hindi</option>
-<option>English</option>
+<option value="Hindi">Hindi</option>
+<option value="English">English</option>
+</select>
+
+<label>Voice Language</label>
+<select id="voiceLanguage">
+<option value="hi-IN">Hindi</option>
+<option value="en-IN">English</option>
 </select>
 
 <label>Video Style</label>
@@ -63,12 +69,33 @@ small{color:#aab5d0}
 <h2>🎥 Your Story Scenes</h2>
 <p id="total"></p>
 <button onclick="copyAll()">📋 Copy All Scenes</button>
+<button id="generateStoryVoice" onclick="generateStoryVoiceover()">🎙️ Generate Full-Story Voiceover</button>
+<p id="storyVoiceStatus" role="status"></p>
+<div id="storyVoiceControls" hidden>
+<audio id="storyVoicePlayer" controls></audio>
+<p><a id="downloadStoryVoice" download="story-voiceover.wav">⬇️ Download Full-Story Voiceover</a></p>
+</div>
 <div id="scenes"></div>
 </div>
 </main>
 
 <script>
 let allScenes = [];
+let sceneAudioUrls = new Map();
+let storyAudioUrl = null;
+
+function clearGeneratedAudio(){
+sceneAudioUrls.forEach(url=>URL.revokeObjectURL(url));
+sceneAudioUrls.clear();
+if(storyAudioUrl){
+URL.revokeObjectURL(storyAudioUrl);
+storyAudioUrl=null;
+}
+document.getElementById("storyVoiceControls").hidden=true;
+document.getElementById("storyVoicePlayer").removeAttribute("src");
+document.getElementById("downloadStoryVoice").removeAttribute("href");
+document.getElementById("storyVoiceStatus").textContent="";
+}
 
 async function createScenes(){
 const story=document.getElementById("story").value.trim();
@@ -101,6 +128,7 @@ const data=await response.json();
 if(!response.ok) throw new Error(data.error || "Server error");
 
 allScenes=data.scenes || [];
+clearGeneratedAudio();
 
 const output=document.getElementById("scenes");
 output.innerHTML="";
@@ -135,7 +163,18 @@ copy.onclick=()=>navigator.clipboard.writeText(
 "\nVideo Prompt: "+scene.videoPrompt
 );
 
-div.append(heading,text,imageTitle,image,videoTitle,video,copy);
+const voiceButton=document.createElement("button");
+voiceButton.textContent="🎙️ Generate Scene Voice";
+
+const voiceStatus=document.createElement("p");
+voiceStatus.setAttribute("role","status");
+
+const voiceControls=document.createElement("div");
+voiceControls.hidden=true;
+
+voiceButton.onclick=()=>generateSceneVoice(scene,voiceButton,voiceStatus,voiceControls);
+
+div.append(heading,text,imageTitle,image,videoTitle,video,copy,voiceButton,voiceStatus,voiceControls);
 output.appendChild(div);
 });
 
@@ -151,6 +190,89 @@ status.textContent="❌ Error: "+error.message;
 }finally{
 button.disabled=false;
 button.textContent="🚀 Generate Scenes";
+}
+}
+
+async function requestVoiceAudio(endpoint,text){
+const response=await fetch(endpoint,{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({
+text:text,
+languageCode:document.getElementById("voiceLanguage").value
+})
+});
+
+if(!response.ok){
+const errorData=await response.json().catch(()=>({}));
+throw new Error(errorData.error || "Voice generation failed. Please try again.");
+}
+
+return URL.createObjectURL(await response.blob());
+}
+
+function showAudioControls(container,url,fileName){
+container.replaceChildren();
+
+const player=document.createElement("audio");
+player.controls=true;
+player.src=url;
+
+const download=document.createElement("a");
+download.href=url;
+download.download=fileName;
+download.textContent="⬇️ Download audio";
+
+const downloadLine=document.createElement("p");
+downloadLine.appendChild(download);
+container.append(player,downloadLine);
+container.hidden=false;
+}
+
+async function generateSceneVoice(scene,button,status,controls){
+button.disabled=true;
+status.textContent="Generating scene voice...";
+
+try{
+const url=await requestVoiceAudio("/api/scene-voice",scene.text);
+const oldUrl=sceneAudioUrls.get(scene.scene);
+if(oldUrl) URL.revokeObjectURL(oldUrl);
+sceneAudioUrls.set(scene.scene,url);
+showAudioControls(controls,url,"scene-"+scene.scene+"-voice.wav");
+status.textContent="✅ Scene voice is ready.";
+}catch(error){
+status.textContent="❌ "+error.message;
+}finally{
+button.disabled=false;
+}
+}
+
+async function generateStoryVoiceover(){
+if(!allScenes.length){
+document.getElementById("storyVoiceStatus").textContent="Generate story scenes first.";
+return;
+}
+
+const button=document.getElementById("generateStoryVoice");
+const status=document.getElementById("storyVoiceStatus");
+button.disabled=true;
+button.textContent="Generating full-story voiceover...";
+status.textContent="Generating audio. Longer stories may take a little more time.";
+
+try{
+const storyText=allScenes.map(scene=>scene.text).join("\n\n");
+const url=await requestVoiceAudio("/api/story-voiceover",storyText);
+if(storyAudioUrl) URL.revokeObjectURL(storyAudioUrl);
+storyAudioUrl=url;
+document.getElementById("storyVoicePlayer").src=url;
+document.getElementById("downloadStoryVoice").href=url;
+document.getElementById("storyVoiceControls").hidden=false;
+status.textContent="✅ Full-story voiceover is ready.";
+}catch(error){
+status.textContent="❌ "+error.message;
+}finally{
+button.disabled=false;
+button.textContent="🎙️ Generate Full-Story Voiceover";
 }
 }
 
