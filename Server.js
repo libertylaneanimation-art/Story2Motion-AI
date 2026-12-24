@@ -22,16 +22,31 @@ function getSarvamApiKey() {
     : "";
 }
 
+function getSarvamEnvironmentStatus() {
+  const value = process.env.SARVAM_API_KEY;
+  return {
+    present: typeof value === "string",
+    length: typeof value === "string" ? value.length : 0,
+    configured: typeof value === "string" && Boolean(value.trim())
+  };
+}
+
 // Website frontend
 app.use(express.static(__dirname));
 
 // Backend health check
 app.get("/api/health", (req, res) => {
+  const voiceEnvironment = getSarvamEnvironmentStatus();
   res.json({
     project: "Story2Motion AI",
     status: "Backend is running!",
     version: "1.1",
-    voiceConfigured: Boolean(getSarvamApiKey())
+    voiceConfigured: voiceEnvironment.configured,
+    voiceEnvironment: {
+      variable: "SARVAM_API_KEY",
+      present: voiceEnvironment.present,
+      length: voiceEnvironment.length
+    }
   });
 });
 
@@ -299,10 +314,13 @@ const PORT = process.env.PORT || 3000;
 if (require.main === module) {
   app.listen(PORT, () => {
     console.log("Story2Motion AI running on port " + PORT);
-    console.info(
-      "Sarvam voice configuration: SARVAM_API_KEY is " +
-      (getSarvamApiKey() ? "configured." : "missing or empty.")
-    );
+    const voiceEnvironment = getSarvamEnvironmentStatus();
+    console.info("Sarvam voice environment:", {
+      variable: "SARVAM_API_KEY",
+      present: voiceEnvironment.present,
+      length: voiceEnvironment.length,
+      configured: voiceEnvironment.configured
+    });
   });
 }
 
