@@ -5,7 +5,7 @@
   "description": "AI Story to Video Maker",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node Server.js"
   },
   "dependencies": {
     "express": "^4.21.2",
