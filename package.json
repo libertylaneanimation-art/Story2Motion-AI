@@ -1,0 +1,14 @@
+
+{
+  "name": "story2motion-ai",
+  "version": "1.0.0",
+  "description": "AI Story to Video Maker",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "cors": "^2.8.5"
+  }
+}
